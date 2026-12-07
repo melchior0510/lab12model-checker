@@ -44,3 +44,31 @@ stateDiagram-v2
 ```
 
 Шилжилт: IDLE 4, READY 5, SOLD_OUT 4 = 13 (+ эхлэлийн 2). `refill(n <= 0)` нь дурын төлөвт өөрчлөлтгүй (false) тул хүснэгтэд нэг нэмэлт мөрөөр бичсэн.
+
+## B. Шилжилтийн 100% хамралттай тестүүд
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн нэр |
+|---|----------|-------|-------|------------|-------------|
+| S1 | [*] | new GumballMachine(n) | n > 0 | IDLE | `init_positiveGumballs_startsIdle` |
+| S2 | [*] | new GumballMachine(n) | n == 0 | SOLD_OUT | `init_zeroGumballs_startsSoldOut` |
+| 1 | IDLE | insertCoin | — | READY | `t01_idle_insertCoin_goesReady` |
+| 2 | IDLE | ejectCoin | — | IDLE | `t02_idle_ejectCoin_ignored` |
+| 3 | IDLE | turnCrank | — | IDLE | `t03_idle_turnCrank_ignored` |
+| 4 | IDLE | refill(n>0) | — | IDLE | `t04_idle_refill_addsGumballs` |
+| 5 | READY | insertCoin | — | READY | `t05_ready_insertCoin_ignored` |
+| 6 | READY | ejectCoin | — | IDLE | `t06_ready_ejectCoin_goesIdle` |
+| 7 | READY | turnCrank | gumballs > 1 | IDLE | `t07_ready_turnCrank_moreGumballs_goesIdle` |
+| 8 | READY | turnCrank | gumballs == 1 | SOLD_OUT | `t08_ready_turnCrank_lastGumball_goesSoldOut` |
+| 9 | READY | refill(n>0) | — | READY | `t09_ready_refill_staysReady` |
+| 10 | SOLD_OUT | insertCoin | — | SOLD_OUT | `t10_soldOut_insertCoin_ignored` |
+| 11 | SOLD_OUT | ejectCoin | — | SOLD_OUT | `t11_soldOut_ejectCoin_ignored` |
+| 12 | SOLD_OUT | turnCrank | — | SOLD_OUT | `t12_soldOut_turnCrank_ignored` |
+| 13 | SOLD_OUT | refill(n>0) | — | IDLE | `t13_soldOut_refill_goesIdle` |
+| + | дурын | refill(n<=0) | n <= 0 | өөрчлөлтгүй | `t14_anyState_refillNonPositive_rejected` |
+
+Шилжилт бүрд тусдаа тест (13 + эхлэлийн 2 + refill(n<=0) 1 = 16 тест). Тест бүр төлөв, буцаах утга, үлдэгдэл ба `dispensed`-ийг шалгана.
+
+`mvn clean test` (results/mvn-test-B.txt): **Tests run: 16, Failures: 0, Errors: 0** — бүгд ногоон.
+
+**Юу баталсан бэ:** 13 шилжилт бүр спецификацийн дагуу зөв төлөвт орж, зөв утга буцааж, бохийн үлдэгдлийг зөв өөрчилж байгааг тус тусад нь, өөрөөр хэлбэл шилжилтийн 100% хамралтыг баталсан.
+**Юу батлаж чадаагүй бэ:** Тест бүр богино бэлтгэл + НЭГ event шалгадаг тул event-үүдийн ДАРААЛЛААС үүсэх төлөвийг (жишээ нь бохь дууссаны дараах `hasCoin`, refill-ийн дараах байдал) шалгаагүй; мөн инвариант I1–I3-ыг шууд шалгаагүй. Тиймээс бүгд ногоон байсан ч алдаагүй гэсэн үг биш.
